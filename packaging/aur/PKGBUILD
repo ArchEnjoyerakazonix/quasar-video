@@ -4,7 +4,7 @@ pkgver=2.0.0
 pkgrel=1
 pkgdesc="Folder-first, hardware-accelerated video player powered by Qt 6 and libmpv"
 arch=('x86_64' 'aarch64')
-url="https://github.com/quasar-os/quasar-video"
+url="https://github.com/ArchEnjoyerakazonix/quasar-video"
 license=('MIT' 'Apache-2.0')
 depends=(
   'qt6-base'
