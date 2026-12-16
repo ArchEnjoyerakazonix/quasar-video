@@ -1,0 +1,15 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="fonts/MaterialSymbolsRounded.ttf">resources/fonts/MaterialSymbolsRounded-subset-lite.ttf</file>
+        <file alias="icons/org.quasar.Video.svg">resources/icons/org.quasar.Video.svg</file>
+        <file>qml/Main.qml</file>
+        <file>qml/components/GlassSurface.qml</file>
+        <file>qml/components/IconButton.qml</file>
+        <file>qml/components/LibrarySidebar.qml</file>
+        <file>qml/components/BottomControls.qml</file>
+        <file>qml/components/SpeedPopover.qml</file>
+        <file>qml/components/SettingsPopover.qml</file>
+        <file>qml/components/ShortcutsModal.qml</file>
+        <file>qml/components/OsdToast.qml</file>
+    </qresource>
+</RCC>

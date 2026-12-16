@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Quasar Video
+Comment=Folder-first video player powered by libmpv and Qt6
+Exec=quasar-video %U
+Icon=org.quasar.Video
+Terminal=false
+Categories=AudioVideo;Video;Player;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;inode/directory;
+StartupWMClass=org.quasar.Video
+StartupNotify=true

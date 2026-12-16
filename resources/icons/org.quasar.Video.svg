@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Deep cosmic obsidian squircle -->
+    <linearGradient id="sqBg" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#171929"/>
+      <stop offset="55%" stop-color="#0D0F19"/>
+      <stop offset="100%" stop-color="#07080F"/>
+    </linearGradient>
+
+    <!-- Quasar cosmic nebula aura -->
+    <radialGradient id="nebulaViolet" cx="0.46" cy="0.46" r="0.52">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.44"/>
+      <stop offset="55%" stop-color="#6D28D9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaCyan" cx="0.68" cy="0.68" r="0.48">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Core sphere fill & rim -->
+    <radialGradient id="coreBg" cx="0.4" cy="0.32" r="0.72">
+      <stop offset="0%" stop-color="#251C4A"/>
+      <stop offset="65%" stop-color="#121124"/>
+      <stop offset="100%" stop-color="#090A14"/>
+    </radialGradient>
+    <linearGradient id="coreStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="55%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <!-- Seamless accretion ring gradients -->
+    <linearGradient id="ringOrbit" x1="66" y1="256" x2="446" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="32%" stop-color="#A78BFA"/>
+      <stop offset="68%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <!-- Inscribed Quasar hexagon & play prism -->
+    <linearGradient id="hexStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C4B5FD"/>
+      <stop offset="50%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#58C4DC"/>
+    </linearGradient>
+    <linearGradient id="playFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2DCFF"/>
+    </linearGradient>
+
+    <!-- Top Liquid Glass rim sheen -->
+    <linearGradient id="topSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rimStroke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+
+    <!-- Clip paths cleanly split front/back without cap artifacts -->
+    <clipPath id="frontRingClip">
+      <rect x="0" y="256" width="512" height="256"/>
+    </clipPath>
+    <clipPath id="coreInnerClip">
+      <circle cx="256" cy="256" r="125"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base Squircle -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#sqBg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#nebulaViolet)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#nebulaCyan)"/>
+
+  <!-- 1. Full continuous orbit ellipse (passes behind core sphere) -->
+  <g transform="rotate(-22 256 256)">
+    <ellipse cx="256" cy="256" rx="190" ry="48"
+             fill="none" stroke="url(#ringOrbit)" stroke-width="17" stroke-opacity="0.68"/>
+  </g>
+
+  <!-- 2. Quasar planetary core sphere -->
+  <circle cx="256" cy="256" r="118" fill="url(#coreBg)" stroke="url(#coreStroke)" stroke-width="14"/>
+
+  <!-- 3. Inscribed Quasar rounded hexagon -->
+  <path d="M 256.0,164.0 L 335.7,210.0 L 335.7,302.0 L 256.0,348.0 L 176.3,302.0 L 176.3,210.0 Z"
+        fill="none" stroke="url(#hexStroke)" stroke-width="11" stroke-linejoin="round" stroke-opacity="0.94"/>
+
+  <!-- 4. Optically centered Video Play Prism inside Hexagon -->
+  <path d="M 229 216 Q 229 206 238 211 L 301 247 Q 310 252.5 310 256 Q 310 259.5 301 265 L 238 301 Q 229 306 229 296 Z"
+        fill="url(#playFill)"/>
+
+  <!-- 5. Front half of accretion ring crossing cleanly in front of core (shadow clipped strictly to front arc + inside core) -->
+  <g transform="rotate(-22 256 256)">
+    <g clip-path="url(#frontRingClip)">
+      <ellipse cx="256" cy="261" rx="190" ry="48"
+               fill="none" stroke="#05060C" stroke-width="26" stroke-opacity="0.58"
+               clip-path="url(#coreInnerClip)"/>
+    </g>
+    <ellipse cx="256" cy="256" rx="190" ry="48"
+             fill="none" stroke="url(#ringOrbit)" stroke-width="17.5"
+             clip-path="url(#frontRingClip)"/>
+
+    <!-- Quasar Spark orbiting flare -->
+    <circle cx="424" cy="275" r="24" fill="#58C4DC" fill-opacity="0.22"/>
+    <circle cx="424" cy="275" r="13" fill="#A5F3FC" fill-opacity="0.55"/>
+    <circle cx="424" cy="275" r="6"  fill="#FFFFFF"/>
+  </g>
+
+  <!-- Liquid Glass specular highlight & rim -->
+  <rect x="24" y="24" width="464" height="232" rx="108" fill="url(#topSheen)"/>
+  <rect x="25" y="25" width="462" height="462" rx="107" fill="none" stroke="url(#rimStroke)" stroke-width="2"/>
+</svg>

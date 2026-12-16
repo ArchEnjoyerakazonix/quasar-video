@@ -1,0 +1,22 @@
+# Build outputs
+build/
+build-*/
+cmake-build-*/
+CMakeUserPresets.json
+
+# Packaging / Distro artifacts
+AppDir/
+*.AppImage
+*.tar.zst
+*.pkg.tar.*
+packaging/aur/src/
+packaging/aur/pkg/
+packaging/appimage/.tools/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store

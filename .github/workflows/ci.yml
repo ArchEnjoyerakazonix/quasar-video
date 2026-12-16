@@ -1,0 +1,70 @@
+name: Build & Package Quasar Video
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  archlinux:
+    name: Build & Install Check (Arch Linux)
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build & runtime dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel cmake ninja pkgconf qt6-base qt6-declarative mpv ffmpeg desktop-file-utils
+
+      - name: Configure & Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build -j
+
+      - name: Verify CMake install & desktop entry
+        run: |
+          DESTDIR=/tmp/stage cmake --install build
+          test -x /tmp/stage/usr/bin/quasar-video
+          test -f /tmp/stage/usr/share/icons/hicolor/scalable/apps/org.quasar.Video.svg
+          desktop-file-validate /tmp/stage/usr/share/applications/org.quasar.Video.desktop
+
+  appimage:
+    name: Build Universal AppImage (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config \
+            libmpv-dev ffmpeg libgl1-mesa-dev libvulkan-dev \
+            libwayland-dev libxkbcommon-dev desktop-file-utils fuse libfuse2
+
+      - name: Install Qt 6.8
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: 'linux'
+          target: 'desktop'
+          arch: 'linux_gcc_64'
+          modules: 'qtquickeffects qt5compat qtshadertools'
+
+      - name: Build AppImage
+        env:
+          BUNDLE_FFMPEG: '1'
+        run: |
+          ./packaging/appimage/build-appimage.sh
+          test -f QuasarVideo-x86_64.AppImage
+
+      - name: Upload AppImage Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuasarVideo-x86_64.AppImage
+          path: QuasarVideo-x86_64.AppImage

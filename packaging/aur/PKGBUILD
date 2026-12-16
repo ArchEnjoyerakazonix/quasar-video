@@ -1,0 +1,38 @@
+# Maintainer: Quasar Video Contributors
+pkgname=quasar-video
+pkgver=2.0.0
+pkgrel=1
+pkgdesc="Folder-first, hardware-accelerated video player powered by Qt 6 and libmpv"
+arch=('x86_64' 'aarch64')
+url="https://github.com/quasar-os/quasar-video"
+license=('MIT' 'Apache-2.0')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'mpv'
+  'hicolor-icon-theme'
+)
+optdepends=(
+  'ffmpeg: hover timeline thumbnails and background duration probing'
+)
+makedepends=(
+  'cmake'
+  'ninja'
+  'pkgconf'
+)
+
+build() {
+  local src_root="${startdir}/../.."
+  cmake -B "${srcdir}/build" -S "${src_root}" \
+    -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "${srcdir}/build"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+  local src_root="${startdir}/../.."
+  install -Dm644 "${src_root}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "${src_root}/THIRD_PARTY_NOTICES.md" "${pkgdir}/usr/share/licenses/${pkgname}/THIRD_PARTY_NOTICES.md"
+}
