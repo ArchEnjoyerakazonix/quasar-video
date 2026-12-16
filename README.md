@@ -8,6 +8,10 @@
   Folder-first, hardware-accelerated Linux video player built with <strong>C++20</strong>, <strong>Qt 6 Quick</strong>, and <strong>libmpv</strong>.
 </p>
 
+<p align="center">
+  <img src="resources/screenshots/preview.png" width="900" alt="Quasar Video — Liquid Glass UI and Folder Library"/>
+</p>
+
 ---
 
 ## Highlights

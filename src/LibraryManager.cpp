@@ -1,6 +1,5 @@
 #include "LibraryManager.h"
 
-#include <QCollator>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -30,11 +29,62 @@ QString stripExtension(const QString &fileName) {
     return fileName;
 }
 
-QCollator makeNaturalCollator() {
-    QCollator collator(QLocale::system());
-    collator.setNumericMode(true);
-    collator.setCaseSensitivity(Qt::CaseInsensitive);
-    return collator;
+// Locale-independent natural comparator so numeric sorting (2 before 10)
+// works identically even under minimal C / POSIX CI locales.
+int naturalCompare(const QString &a, const QString &b) {
+    qsizetype ia = 0;
+    qsizetype ib = 0;
+    const qsizetype na = a.size();
+    const qsizetype nb = b.size();
+    int zeroTie = 0;
+    int rawTie = 0;
+
+    while (ia < na && ib < nb) {
+        const QChar ca = a.at(ia);
+        const QChar cb = b.at(ib);
+
+        if (ca.isDigit() && cb.isDigit()) {
+            const qsizetype startA = ia;
+            while (ia < na && a.at(ia).isDigit()) ++ia;
+            const qsizetype startB = ib;
+            while (ib < nb && b.at(ib).isDigit()) ++ib;
+
+            qsizetype sigA = startA;
+            while (sigA < ia && a.at(sigA).digitValue() == 0) ++sigA;
+            qsizetype sigB = startB;
+            while (sigB < ib && b.at(sigB).digitValue() == 0) ++sigB;
+
+            const qsizetype sigLenA = ia - sigA;
+            const qsizetype sigLenB = ib - sigB;
+            if (sigLenA != sigLenB) {
+                return sigLenA < sigLenB ? -1 : 1;
+            }
+            for (qsizetype k = 0; k < sigLenA; ++k) {
+                const int da = a.at(sigA + k).digitValue();
+                const int db = b.at(sigB + k).digitValue();
+                if (da != db) return da < db ? -1 : 1;
+            }
+            if (zeroTie == 0 && (ia - startA) != (ib - startB)) {
+                zeroTie = (ia - startA) < (ib - startB) ? -1 : 1;
+            }
+            continue;
+        }
+
+        const QChar fa = ca.toCaseFolded();
+        const QChar fb = cb.toCaseFolded();
+        if (fa != fb) return fa < fb ? -1 : 1;
+        if (rawTie == 0 && ca != cb) {
+            rawTie = ca < cb ? -1 : 1;
+        }
+        ++ia;
+        ++ib;
+    }
+
+    if (ia != na || ib != nb) {
+        return ia == na ? -1 : 1;
+    }
+    if (zeroTie != 0) return zeroTie;
+    return rawTie;
 }
 
 FolderScanItem scanDirectoryRecursive(
@@ -42,8 +92,7 @@ FolderScanItem scanDirectoryRecursive(
     const QString &rootPath,
     int depth,
     bool mp4Only,
-    QSet<QString> &visitedCanonical,
-    const QCollator &collator)
+    QSet<QString> &visitedCanonical)
 {
     FolderScanItem folder;
     const QFileInfo dirInfo(dirPath);
@@ -80,16 +129,16 @@ FolderScanItem scanDirectoryRecursive(
         }
     }
 
-    std::sort(subDirs.begin(), subDirs.end(), [&](const QFileInfo &a, const QFileInfo &b) {
-        return collator.compare(a.fileName(), b.fileName()) < 0;
+    std::sort(subDirs.begin(), subDirs.end(), [](const QFileInfo &a, const QFileInfo &b) {
+        return naturalCompare(a.fileName(), b.fileName()) < 0;
     });
-    std::sort(videoFiles.begin(), videoFiles.end(), [&](const QFileInfo &a, const QFileInfo &b) {
-        return collator.compare(a.fileName(), b.fileName()) < 0;
+    std::sort(videoFiles.begin(), videoFiles.end(), [](const QFileInfo &a, const QFileInfo &b) {
+        return naturalCompare(a.fileName(), b.fileName()) < 0;
     });
 
     for (const QFileInfo &sub : subDirs) {
         FolderScanItem child = scanDirectoryRecursive(
-            sub.absoluteFilePath(), rootPath, depth + 1, mp4Only, visitedCanonical, collator);
+            sub.absoluteFilePath(), rootPath, depth + 1, mp4Only, visitedCanonical);
         if (child.videoCount > 0) {
             folder.videoCount += child.videoCount;
             folder.children.append(std::move(child));
@@ -697,8 +746,7 @@ void LibraryManager::startScan(const QString &folderPath) {
     const bool mp4Only = m_mp4Only;
     auto future = QtConcurrent::run([folderPath, mp4Only]() -> FolderScanItem {
         QSet<QString> visited;
-        const QCollator collator = makeNaturalCollator();
-        return scanDirectoryRecursive(folderPath, folderPath, -1, mp4Only, visited, collator);
+        return scanDirectoryRecursive(folderPath, folderPath, -1, mp4Only, visited);
     });
     m_scanWatcher.setFuture(future);
 }

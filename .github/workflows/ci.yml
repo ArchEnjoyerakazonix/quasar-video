@@ -57,7 +57,7 @@ jobs:
           host: 'linux'
           target: 'desktop'
           arch: 'linux_gcc_64'
-          modules: 'qtquickeffects qt5compat qtshadertools'
+          modules: 'qtshadertools'
 
       - name: Build AppImage
         env:
