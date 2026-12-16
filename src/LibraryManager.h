@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QThreadPool>
 #include <QTimer>
 #include <QVariantList>
 #include <QVector>
@@ -260,6 +261,7 @@ private:
 
     LibraryListModel m_model;
     QFutureWatcher<FolderScanItem> m_scanWatcher;
+    QThreadPool m_probePool;
     std::shared_ptr<std::atomic<bool>> m_probeCancel;
     QTimer m_saveDebounceTimer;
     QElapsedTimer m_progressSaveTimer;

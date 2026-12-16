@@ -51,3 +51,32 @@ install(FILES resources/icons/org.quasar.Video.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES resources/org.quasar.Video.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 6.5 QUIET COMPONENTS Test)
+    if(Qt6Test_FOUND)
+        add_executable(quasar-video-tests
+            tests/test_core.cpp
+            src/AppHelper.h
+            src/AppHelper.cpp
+            src/LibraryManager.h
+            src/LibraryManager.cpp
+            src/ThemeManager.h
+            src/ThemeManager.cpp
+            src/ThumbnailProvider.h
+            src/ThumbnailProvider.cpp
+        )
+        target_include_directories(quasar-video-tests PRIVATE src)
+        target_link_libraries(quasar-video-tests PRIVATE
+            Qt6::Core
+            Qt6::Gui
+            Qt6::Widgets
+            Qt6::Quick
+            Qt6::Concurrent
+            Qt6::Test
+        )
+        add_test(NAME quasar-video-tests COMMAND quasar-video-tests)
+        set_tests_properties(quasar-video-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+endif()

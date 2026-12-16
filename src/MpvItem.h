@@ -28,6 +28,7 @@ class MpvItem : public QQuickFramebufferObject {
     Q_OBJECT
 
     Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(bool hasVideo READ hasVideo NOTIFY hasVideoChanged)
     Q_PROPERTY(bool playing READ playing NOTIFY playbackStateChanged)
     Q_PROPERTY(QString currentPath READ currentPath NOTIFY currentPathChanged)
@@ -81,6 +82,7 @@ public:
     std::shared_ptr<MpvBridge> bridge() const { return m_bridge; }
 
     bool paused() const { return m_paused; }
+    bool loading() const { return m_loading; }
     bool hasVideo() const { return m_hasVideo; }
     bool playing() const { return m_hasVideo && !m_paused; }
     QString currentPath() const { return m_currentPath; }
@@ -174,6 +176,7 @@ public:
 
 signals:
     void pausedChanged();
+    void loadingChanged();
     void hasVideoChanged();
     void playbackStateChanged();
     void currentPathChanged();
@@ -219,6 +222,7 @@ private:
     std::shared_ptr<MpvBridge> m_bridge;
 
     bool m_paused = true;
+    bool m_loading = false;
     bool m_hasVideo = false;
     bool m_eofReached = false;
     QString m_currentPath;

@@ -26,7 +26,8 @@ ApplicationWindow {
 
     function bumpChrome() {
         chromeActive = true;
-        if (player.playing && !speedOpen && !settingsOpen && !shortcutsOpen && !bottomControls.isSeeking) {
+        if (player.playing && !speedOpen && !settingsOpen && !shortcutsOpen
+                && !bottomControls.isSeeking && !bottomControls.pointerInside && !topBar.pointerInside) {
             hideChromeTimer.restart();
         } else {
             hideChromeTimer.stop();
@@ -62,7 +63,8 @@ ApplicationWindow {
         interval: 2200
         repeat: false
         onTriggered: {
-            if (player.playing && !win.speedOpen && !win.settingsOpen && !win.shortcutsOpen && !bottomControls.isSeeking) {
+            if (player.playing && !win.speedOpen && !win.settingsOpen && !win.shortcutsOpen
+                    && !bottomControls.isSeeking && !bottomControls.pointerInside && !topBar.pointerInside) {
                 win.chromeActive = false;
             }
         }
@@ -239,12 +241,12 @@ ApplicationWindow {
 
                         onPlayingChanged: win.bumpChrome()
                         onPositionChanged: {
-                            if (hasVideo && currentPath !== "") {
+                            if (hasVideo && !loading && currentPath !== "") {
                                 Library.updateProgress(currentPath, position, duration);
                             }
                         }
                         onFileFinished: {
-                            if (currentPath !== "") {
+                            if (!loading && currentPath !== "") {
                                 Library.updateProgress(currentPath, duration, duration);
                             }
                             if (Library.autoNext && Library.hasNext) {
@@ -534,8 +536,14 @@ ApplicationWindow {
                     anchors.rightMargin: 16
                     height: 44
 
+                    readonly property bool pointerInside: topHover.hovered
                     readonly property bool shown: !win.cinemaFocusMode
                                                   && (win.chromeActive || !player.playing || !player.hasVideo)
+
+                    HoverHandler {
+                        id: topHover
+                        onHoveredChanged: if (hovered) win.bumpChrome()
+                    }
                     opacity: shown ? 1.0 : 0.0
                     visible: opacity > 0.01
 

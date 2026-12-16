@@ -313,6 +313,7 @@ void LibraryListModel::updateFolderStats(const QHash<QString, QPair<int, int>> &
 LibraryManager::LibraryManager(QObject *parent)
     : QObject(parent)
 {
+    m_probePool.setMaxThreadCount(1);
     const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dataDir);
     m_stateFilePath = dataDir + QStringLiteral("/state.json");
@@ -387,6 +388,8 @@ LibraryManager::LibraryManager(QObject *parent)
 
 LibraryManager::~LibraryManager() {
     cancelDurationProbing();
+    m_probePool.clear();
+    m_probePool.waitForDone(3000);
     saveState();
 }
 
@@ -1018,7 +1021,7 @@ void LibraryManager::startDurationProbing() {
     auto cancelToken = std::make_shared<std::atomic<bool>>(false);
     m_probeCancel = cancelToken;
 
-    QThreadPool::globalInstance()->start([this, ffprobeBin, toProbe, cancelToken]() {
+    m_probePool.start([this, ffprobeBin, toProbe, cancelToken]() {
         for (const QString &path : toProbe) {
             if (cancelToken->load()) return;
 

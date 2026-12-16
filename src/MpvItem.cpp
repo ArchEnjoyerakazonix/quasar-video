@@ -274,6 +274,10 @@ void MpvItem::handleMpvEvent(mpv_event *event) {
     }
     case MPV_EVENT_FILE_LOADED: {
         setPropertyString("start", QStringLiteral("none"));
+        if (m_loading) {
+            m_loading = false;
+            emit loadingChanged();
+        }
         if (!m_hasVideo) {
             m_hasVideo = true;
             emit hasVideoChanged();
@@ -325,12 +329,14 @@ void MpvItem::handlePropertyChange(mpv_event_property *prop) {
             emit playbackStateChanged();
         }
     } else if (name == "time-pos") {
+        if (m_loading) return;
         const double val = (prop->format == MPV_FORMAT_DOUBLE) ? *static_cast<double *>(prop->data) : 0.0;
         if (std::abs(m_position - val) >= 0.02 || val == 0.0) {
             m_position = val;
             emit positionChanged();
         }
     } else if (name == "duration") {
+        if (m_loading) return;
         const double val = (prop->format == MPV_FORMAT_DOUBLE) ? *static_cast<double *>(prop->data) : 0.0;
         if (std::abs(m_duration - val) >= 0.01) {
             m_duration = val;
@@ -361,6 +367,7 @@ void MpvItem::handlePropertyChange(mpv_event_property *prop) {
             emit pitchCorrectionChanged();
         }
     } else if (name == "eof-reached" && prop->format == MPV_FORMAT_FLAG) {
+        if (m_loading) return;
         const bool val = *static_cast<int *>(prop->data) != 0;
         if (val && !m_eofReached) {
             m_eofReached = true;
@@ -587,13 +594,20 @@ void MpvItem::loadFile(const QString &path, double startPosition, bool autoPlay)
         return;
     }
 
+    m_loading = true;
+    emit loadingChanged();
+
     m_currentPath = path;
     m_pendingStartPos = startPosition;
     m_pendingAutoPlay = autoPlay;
     m_eofReached = false;
+    m_position = 0.0;
+    m_duration = 0.0;
     m_abLoopA = -1.0;
     m_abLoopB = -1.0;
     emit currentPathChanged();
+    emit positionChanged();
+    emit durationChanged();
     emit abLoopChanged();
 
     setPropertyString("ab-loop-a", QStringLiteral("no"));

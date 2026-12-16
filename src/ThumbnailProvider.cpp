@@ -2,36 +2,66 @@
 
 #include <QByteArray>
 #include <QFileInfo>
+#include <QMetaObject>
 #include <QProcess>
 #include <QRunnable>
 #include <QStandardPaths>
+#include <mutex>
 
 namespace {
 
+class ThumbImageResponse;
+
+struct ThumbResponseBridge {
+    std::mutex mutex;
+    ThumbImageResponse *response = nullptr;
+    std::atomic<bool> cancelled{false};
+};
+
 class ThumbImageResponse : public QQuickImageResponse {
 public:
-    QImage m_image;
+    ThumbImageResponse()
+        : m_bridge(std::make_shared<ThumbResponseBridge>())
+    {
+        m_bridge->response = this;
+    }
+
+    ~ThumbImageResponse() override {
+        std::lock_guard<std::mutex> lock(m_bridge->mutex);
+        m_bridge->response = nullptr;
+        m_bridge->cancelled.store(true, std::memory_order_relaxed);
+    }
+
+    std::shared_ptr<ThumbResponseBridge> bridge() const { return m_bridge; }
 
     QQuickTextureFactory *textureFactory() const override {
         return QQuickTextureFactory::textureFactoryForImage(m_image);
     }
 
-    void finishWithImage(const QImage &img) {
+    void cancel() override {
+        m_bridge->cancelled.store(true, std::memory_order_relaxed);
+    }
+
+    void completeWithImage(const QImage &img) {
         m_image = img;
         emit finished();
     }
+
+private:
+    std::shared_ptr<ThumbResponseBridge> m_bridge;
+    QImage m_image;
 };
 
 class ThumbTask : public QRunnable {
 public:
-    ThumbTask(ThumbnailProvider *provider,
-              ThumbImageResponse *response,
+    ThumbTask(std::shared_ptr<ThumbSharedCache> cache,
+              std::shared_ptr<ThumbResponseBridge> bridge,
               QString cacheKey,
               QString filePath,
               int timestampSec,
               uint64_t gen)
-        : m_provider(provider)
-        , m_response(response)
+        : m_cache(std::move(cache))
+        , m_bridge(std::move(bridge))
         , m_cacheKey(std::move(cacheKey))
         , m_filePath(std::move(filePath))
         , m_timestampSec(timestampSec)
@@ -40,25 +70,40 @@ public:
         setAutoDelete(true);
     }
 
+    void deliver(const QImage &img) {
+        std::lock_guard<std::mutex> lock(m_bridge->mutex);
+        if (m_bridge->response && !m_bridge->cancelled.load(std::memory_order_relaxed)) {
+            ThumbImageResponse *target = m_bridge->response;
+            QMetaObject::invokeMethod(
+                target,
+                [target, img]() { target->completeWithImage(img); },
+                Qt::QueuedConnection
+            );
+        }
+    }
+
     void run() override {
-        QImage cached;
-        if (m_provider->lookupCache(m_cacheKey, cached)) {
-            m_response->finishWithImage(cached);
+        if (m_bridge->cancelled.load(std::memory_order_relaxed)) {
             return;
         }
 
-        // Skip stale hover requests if user scrubbed rapidly across timeline
-        if (m_provider->currentGeneration() > m_gen + 2) {
+        QImage cached;
+        if (m_cache->lookup(m_cacheKey, cached)) {
+            deliver(cached);
+            return;
+        }
+
+        if (m_cache->generation.load(std::memory_order_relaxed) > m_gen + 2) {
             QImage fallback(16, 9, QImage::Format_RGB32);
             fallback.fill(Qt::black);
-            m_response->finishWithImage(fallback);
+            deliver(fallback);
             return;
         }
 
         if (m_filePath.isEmpty() || !QFileInfo::exists(m_filePath)) {
             QImage fallback(16, 9, QImage::Format_RGB32);
             fallback.fill(Qt::black);
-            m_response->finishWithImage(fallback);
+            deliver(fallback);
             return;
         }
 
@@ -66,7 +111,7 @@ public:
         if (ffmpegBin.isEmpty()) {
             QImage fallback(16, 9, QImage::Format_RGB32);
             fallback.fill(QColor("#0a0c12"));
-            m_response->finishWithImage(fallback);
+            deliver(fallback);
             return;
         }
 
@@ -99,15 +144,15 @@ public:
             img = QImage(160, 90, QImage::Format_RGB32);
             img.fill(QColor("#0a0c12"));
         } else {
-            m_provider->storeCache(m_cacheKey, img);
+            m_cache->store(m_cacheKey, img);
         }
 
-        m_response->finishWithImage(img);
+        deliver(img);
     }
 
 private:
-    ThumbnailProvider *m_provider;
-    ThumbImageResponse *m_response;
+    std::shared_ptr<ThumbSharedCache> m_cache;
+    std::shared_ptr<ThumbResponseBridge> m_bridge;
     QString m_cacheKey;
     QString m_filePath;
     int m_timestampSec;
@@ -117,28 +162,14 @@ private:
 } // namespace
 
 ThumbnailProvider::ThumbnailProvider()
-    : m_cache(200)
+    : m_shared(std::make_shared<ThumbSharedCache>())
 {
     m_pool.setMaxThreadCount(2);
 }
 
 ThumbnailProvider::~ThumbnailProvider() {
     m_pool.clear();
-    m_pool.waitForDone(1500);
-}
-
-bool ThumbnailProvider::lookupCache(const QString &key, QImage &outImage) {
-    QMutexLocker locker(&m_cacheMutex);
-    if (const QImage *found = m_cache.object(key)) {
-        outImage = *found;
-        return true;
-    }
-    return false;
-}
-
-void ThumbnailProvider::storeCache(const QString &key, const QImage &image) {
-    QMutexLocker locker(&m_cacheMutex);
-    m_cache.insert(key, new QImage(image), 1);
+    m_pool.waitForDone(2000);
 }
 
 QQuickImageResponse *ThumbnailProvider::requestImageResponse(const QString &id, const QSize &requestedSize) {
@@ -150,7 +181,7 @@ QQuickImageResponse *ThumbnailProvider::requestImageResponse(const QString &id, 
     if (slash <= 0) {
         QImage empty(16, 9, QImage::Format_RGB32);
         empty.fill(Qt::black);
-        response->finishWithImage(empty);
+        response->completeWithImage(empty);
         return response;
     }
 
@@ -161,12 +192,12 @@ QQuickImageResponse *ThumbnailProvider::requestImageResponse(const QString &id, 
     const QString cacheKey = filePath + QLatin1Char('@') + QString::number(sec);
 
     QImage cached;
-    if (lookupCache(cacheKey, cached)) {
-        response->finishWithImage(cached);
+    if (m_shared->lookup(cacheKey, cached)) {
+        response->completeWithImage(cached);
         return response;
     }
 
-    const uint64_t gen = m_generation.fetch_add(1, std::memory_order_relaxed) + 1;
-    m_pool.start(new ThumbTask(this, response, cacheKey, filePath, sec, gen));
+    const uint64_t gen = m_shared->generation.fetch_add(1, std::memory_order_relaxed) + 1;
+    m_pool.start(new ThumbTask(m_shared, response->bridge(), cacheKey, filePath, sec, gen));
     return response;
 }

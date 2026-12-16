@@ -13,6 +13,7 @@ Item {
     property bool isFullscreen: false
     property bool cinemaFocusMode: false
     readonly property bool isSeeking: seekMouse.pressed || volMouse.pressed
+    readonly property bool pointerInside: bodyHover.hovered
     readonly property bool compactMode: width < 565
 
     signal toggleSpeedPopover()
@@ -187,6 +188,11 @@ Item {
         backdropSource: root.backdropSource
         cornerRadius: 22
         tintColor: Theme.glassTint
+    }
+
+    HoverHandler {
+        id: bodyHover
+        onHoveredChanged: if (hovered) root.userInteracted()
     }
 
     MouseArea {
