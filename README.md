@@ -26,8 +26,19 @@
 
 ## Install / Run
 
-### Option 1: AppImage (Any x86_64 Linux Distribution)
-Download `QuasarVideo-x86_64.AppImage` from **Releases**, mark executable, and run:
+### Option 1: End-to-End Linux Install Script (`install.sh`)
+Automatically detects your Linux distro (`Arch`, `Debian/Ubuntu`, `Fedora`, `openSUSE`, `Alpine`), checks and installs any missing dependencies, compiles Release C++20, runs tests, installs the binary and `.desktop` launcher, and generates PNG icons (`48`–`512 px`) alongside the scalable SVG icon:
+```bash
+curl -fsSL https://raw.githubusercontent.com/ArchEnjoyerakazonix/quasar-video/main/install.sh | bash
+```
+Or inside a cloned repository:
+```bash
+./install.sh            # installs to ~/.local (no sudo for install step)
+./install.sh --system   # installs to /usr/local
+```
+
+### Option 2: AppImage (Any x86_64 Linux Distribution)
+Download `QuasarVideo-x86_64.AppImage` from **Releases / Actions artifacts**, mark executable, and run:
 ```bash
 chmod +x QuasarVideo-x86_64.AppImage
 ./QuasarVideo-x86_64.AppImage [folder_or_video_path]
@@ -37,13 +48,13 @@ Or build an AppImage locally (bundles Qt 6, `libmpv`, and optionally `ffmpeg`/`f
 BUNDLE_FFMPEG=1 ./packaging/appimage/build-appimage.sh
 ```
 
-### Option 2: Arch Linux (Local PKGBUILD / AUR-ready)
+### Option 3: Arch Linux (Local PKGBUILD / AUR-ready)
 ```bash
 cd packaging/aur
 makepkg -si
 ```
 
-### Option 3: Build from Source
+### Option 4: Manual Build from Source
 
 **Requirements:**
 - CMake `>= 3.20`, C++20 compiler (`g++` or `clang++`), Ninja / Make, `pkgconf`
