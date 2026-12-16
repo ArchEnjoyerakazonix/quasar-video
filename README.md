@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="resources/screenshots/preview.png" width="900" alt="Quasar Video — Liquid Glass UI and Folder Library"/>
+  <img src="resources/screenshots/demo.gif" width="900" alt="Quasar Video — Live Liquid Glass UI, Timeline Thumbnails, and Inspector Demo"/>
 </p>
 
 ---
