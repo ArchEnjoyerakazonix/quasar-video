@@ -200,8 +200,7 @@ Rectangle {
                                 if (Library.recentFolders.length > 0) {
                                     root.recentDropdownOpen = !root.recentDropdownOpen;
                                 } else {
-                                    const folder = App.pickFolder(Library.rootFolder);
-                                    if (folder !== "") Library.openFolder(folder);
+                                    App.pickFolder(Library.rootFolder);
                                 }
                             }
                         }
@@ -216,8 +215,7 @@ Rectangle {
                         onClicked: {
                             root.recentDropdownOpen = false;
                             root.ctxOpen = false;
-                            const folder = App.pickFolder(Library.rootFolder);
-                            if (folder !== "") Library.openFolder(folder);
+                            App.pickFolder(Library.rootFolder);
                         }
                     }
                 }

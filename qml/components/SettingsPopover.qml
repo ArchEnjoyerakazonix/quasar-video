@@ -530,12 +530,7 @@ Item {
                         PillOption {
                             label: "Load File…"
                             active: false
-                            onTriggered: {
-                                const file = App.pickSubtitleFile(player.currentPath);
-                                if (file !== "") {
-                                    player.addExternalSubtitle(file);
-                                }
-                            }
+                            onTriggered: App.pickSubtitleFile(player.currentPath)
                         }
                     }
 

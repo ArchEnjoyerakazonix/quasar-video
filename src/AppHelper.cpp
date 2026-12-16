@@ -4,9 +4,44 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QQuickWindow>
 #include <QStandardPaths>
 #include <QUrl>
+#include <QWindow>
 #include <cmath>
+
+namespace {
+
+QWindow *findMainQuickWindow() {
+    if (QWindow *focus = QGuiApplication::focusWindow()) {
+        if (qobject_cast<QQuickWindow *>(focus)) {
+            return focus;
+        }
+    }
+    const auto windows = QGuiApplication::topLevelWindows();
+    for (QWindow *w : windows) {
+        if (w && w->isVisible() && qobject_cast<QQuickWindow *>(w)) {
+            return w;
+        }
+    }
+    return nullptr;
+}
+
+void attachTransientParent(QFileDialog *dialog) {
+    if (!dialog) return;
+    dialog->setAttribute(Qt::WA_DeleteOnClose, true);
+    // Keep non-modal so an open or off-workspace picker never locks player controls
+    dialog->setWindowModality(Qt::NonModal);
+    dialog->createWinId();
+    if (QWindow *handle = dialog->windowHandle()) {
+        if (QWindow *parentWin = findMainQuickWindow()) {
+            handle->setTransientParent(parentWin);
+        }
+    }
+}
+
+} // namespace
 
 AppHelper::AppHelper(QObject *parent)
     : QObject(parent)
@@ -18,27 +53,62 @@ bool AppHelper::hasFfmpeg() const {
     return found;
 }
 
-QString AppHelper::pickFolder(const QString &startDir) const {
-    const QString initial = (!startDir.isEmpty() && QDir(startDir).exists())
-        ? startDir
-        : QDir::homePath();
-    return QFileDialog::getExistingDirectory(
-        nullptr,
+void AppHelper::presentDialog(int fileMode,
+                              const QString &title,
+                              const QString &startDir,
+                              const QString &filter,
+                              bool dirsOnly,
+                              const std::function<void(const QString &)> &onSelected)
+{
+    if (m_activeDialog) {
+        m_activeDialog->show();
+        m_activeDialog->raise();
+        m_activeDialog->activateWindow();
+        return;
+    }
+
+    QString initial = QDir::homePath();
+    if (!startDir.isEmpty() && QFileInfo::exists(startDir)) {
+        const QFileInfo fi(startDir);
+        initial = fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath();
+    }
+
+    auto *dialog = new QFileDialog(nullptr, title, initial, filter);
+    dialog->setFileMode(static_cast<QFileDialog::FileMode>(fileMode));
+    if (dirsOnly) {
+        dialog->setOption(QFileDialog::ShowDirsOnly, true);
+        dialog->setOption(QFileDialog::DontResolveSymlinks, true);
+    }
+    attachTransientParent(dialog);
+
+    m_activeDialog = dialog;
+    connect(dialog, &QFileDialog::fileSelected, this, [onSelected](const QString &path) {
+        if (!path.isEmpty() && onSelected) {
+            onSelected(path);
+        }
+    });
+    dialog->open();
+}
+
+void AppHelper::pickFolder(const QString &startDir) {
+    presentDialog(
+        QFileDialog::Directory,
         QStringLiteral("Choose Video Folder"),
-        initial,
-        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks
+        startDir,
+        QString(),
+        true,
+        [this](const QString &path) { emit folderPicked(path); }
     );
 }
 
-QString AppHelper::pickSubtitleFile(const QString &startDir) const {
-    const QString initial = (!startDir.isEmpty() && QFileInfo::exists(startDir))
-        ? (QFileInfo(startDir).isDir() ? startDir : QFileInfo(startDir).absolutePath())
-        : QDir::homePath();
-    return QFileDialog::getOpenFileName(
-        nullptr,
+void AppHelper::pickSubtitleFile(const QString &startDir) {
+    presentDialog(
+        QFileDialog::ExistingFile,
         QStringLiteral("Choose Subtitle File"),
-        initial,
-        QStringLiteral("Subtitles (*.srt *.ass *.ssa *.vtt *.sub *.lrc);;All files (*)")
+        startDir,
+        QStringLiteral("Subtitles (*.srt *.ass *.ssa *.vtt *.sub *.lrc);;All files (*)"),
+        false,
+        [this](const QString &path) { emit subtitlePicked(path); }
     );
 }
 

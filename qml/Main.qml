@@ -71,6 +71,16 @@ ApplicationWindow {
     }
 
     Connections {
+        target: App
+        function onFolderPicked(path) {
+            if (path !== "") Library.openFolder(path);
+        }
+        function onSubtitlePicked(path) {
+            if (path !== "") player.addExternalSubtitle(path);
+        }
+    }
+
+    Connections {
         target: Library
         function onOpenVideoRequested(path, startPos, autoPlay) {
             player.loadFile(path, startPos, autoPlay);
@@ -181,8 +191,7 @@ ApplicationWindow {
                 win.cinemaFocusMode = false;
                 Library.sidebarOpen = !Library.sidebarOpen;
             } else if (key === Qt.Key_O) {
-                const folder = App.pickFolder(Library.rootFolder);
-                if (folder !== "") Library.openFolder(folder);
+                App.pickFolder(Library.rootFolder);
             } else if (key === Qt.Key_S) {
                 player.takeScreenshot();
             } else if (key === Qt.Key_A) {
@@ -347,10 +356,7 @@ ApplicationWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    const folder = App.pickFolder(Library.rootFolder);
-                                    if (folder !== "") Library.openFolder(folder);
-                                }
+                                onClicked: App.pickFolder(Library.rootFolder)
                             }
                         }
 
